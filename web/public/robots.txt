@@ -1,0 +1,7 @@
+# The app is one page; its sitemap lists that one URL.
+# Content-Signal: https://contentsignals.org
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+
+Sitemap: https://terminal-web.wickra.org/sitemap.xml

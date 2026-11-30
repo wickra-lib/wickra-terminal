@@ -13,7 +13,7 @@
     <Authors>kingchenc</Authors>
     <Description>The data-driven trading-terminal core for .NET over the Wickra C ABI: build a Terminal from a JSON config, drive it with commands, read back frame view-models.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/wickra-lib/wickra-terminal</PackageProjectUrl>
+    <PackageProjectUrl>https://terminal.wickra.org</PackageProjectUrl>
     <RepositoryUrl>https://github.com/wickra-lib/wickra-terminal</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>trading;terminal;tui;streaming;charts;ffi;native</PackageTags>

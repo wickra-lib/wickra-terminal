@@ -3,25 +3,57 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Wickra Terminal — Web</title>
-    <meta
-      name="description"
-      content="The Wickra trading terminal in the browser: the same data-driven core as the native TUI, compiled to WebAssembly, rendering live, replay and synthetic feeds."
-    />
+    <title>Wickra Terminal Web — a streaming trading terminal in your browser</title>
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- seo: begin -->
+    <meta name="description" content="The Wickra trading terminal in your browser: live charts, order book and tape on the same core as the native TUI, compiled to WebAssembly." />
+    <link rel="canonical" href="https://terminal-web.wickra.org/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Wickra Terminal — Web" />
-    <meta
-      property="og:description"
-      content="The Wickra trading terminal in the browser, over the same core as the native TUI."
-    />
+    <meta property="og:site_name" content="Wickra" />
+    <meta property="og:url" content="https://terminal-web.wickra.org/" />
+    <meta property="og:title" content="Wickra Terminal Web — a streaming trading terminal in your browser" />
+    <meta property="og:description" content="The Wickra trading terminal in your browser: live charts, order book and tape on the same core as the native TUI, compiled to WebAssembly." />
+    <meta property="og:image" content="https://terminal.wickra.org/og-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Wickra Terminal Web — a streaming trading terminal in your browser" />
+    <meta name="twitter:description" content="The Wickra trading terminal in your browser: live charts, order book and tape on the same core as the native TUI, compiled to WebAssembly." />
+    <meta name="twitter:image" content="https://terminal.wickra.org/og-card.jpg" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Wickra Terminal Web", "url": "https://terminal-web.wickra.org/", "description": "The Wickra trading terminal in your browser: live charts, order book and tape on the same core as the native TUI, compiled to WebAssembly.", "applicationCategory": "FinanceApplication", "operatingSystem": "Web browser", "browserRequirements": "Requires JavaScript and WebAssembly", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "isPartOf": {"@type": "WebSite", "name": "Wickra", "url": "https://wickra.org/"}, "about": {"@id": "https://terminal.wickra.org/#software"}}</script>
+    <style>
+      /* The page's own words, below the app: what it is and where it comes from. */
+      .wk-about { max-width: 960px; margin: 48px auto 32px; padding: 0 20px; font: 15px/1.6 system-ui, sans-serif; }
+      .wk-about h1 { font-size: 20px; line-height: 1.3; margin: 0 0 8px; }
+      .wk-about p { margin: 0 0 10px; }
+      .wk-about ul { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; margin: 0; }
+      .wk-about a { display: inline-block; padding: 6px 0; color: inherit; }
+      /* Touch screens: controls a finger can hit. */
+      @media (pointer: coarse) {
+        #app button, #app select, #app input:not([type="checkbox"]):not([type="radio"]) { min-height: 48px; }
+        #app footer a { display: inline-block; padding: 14px 4px; }
+      }
+    </style>
+    <!-- seo: end -->
   </head>
   <body>
     <div id="app"></div>
+    <section class="wk-about" aria-labelledby="wk-about-title">
+      <h1 id="wk-about-title">Wickra Terminal Web: a streaming trading terminal in your browser</h1>
+      <p>Live charts, an order book and a trade tape over live, replayed or synthetic market data. This is the Web renderer of Wickra Terminal: the same data-driven core as the native TUI, compiled to WebAssembly and running in this page.</p>
+      <nav aria-label="Wickra">
+        <ul>
+          <li><a href="https://terminal.wickra.org">Wickra Terminal</a></li>
+          <li><a href="https://docs.wickra.org">Documentation</a></li>
+          <li><a href="https://wickra.org">Wickra — the indicator core</a></li>
+          <li><a href="https://github.com/wickra-lib/wickra-terminal">Source on GitHub</a></li>
+        </ul>
+      </nav>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

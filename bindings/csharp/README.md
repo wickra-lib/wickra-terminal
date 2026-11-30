@@ -126,6 +126,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>
 - **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
+- **C# API page:** <https://terminal.wickra.org/api/csharp>
 - **Runnable example:** [`examples/csharp/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/csharp)
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>

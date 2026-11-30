@@ -137,6 +137,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>
 - **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
+- **R API page:** <https://terminal.wickra.org/api/r>
 - **Runnable example:** [`examples/r/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/r)
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>
