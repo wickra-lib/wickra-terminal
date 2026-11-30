@@ -21,7 +21,7 @@
   "bugs": {
     "url": "https://github.com/wickra-lib/wickra-terminal/issues"
   },
-  "homepage": "https://github.com/wickra-lib/wickra-terminal",
+  "homepage": "https://terminal.wickra.org",
   "files": [
     "index.js",
     "index.d.ts",

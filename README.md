@@ -49,6 +49,8 @@ answer — see [`docs/INDICATORS.md`](docs/INDICATORS.md).
 
 **Part of the [Wickra ecosystem](#ecosystem):** the same data-driven core and ten-language binding surface also power [wickra-exchange](https://github.com/wickra-lib/wickra-exchange), [wickra-backtest](https://github.com/wickra-lib/wickra-backtest), [wickra-screener](https://github.com/wickra-lib/wickra-screener) and 20 more — see [the full list](https://github.com/wickra-lib).
 
+**Site:** [terminal.wickra.org](https://terminal.wickra.org) — install per language, API pages, benchmarks · **Core docs:** [docs.wickra.org](https://docs.wickra.org) — the indicator catalogue the products share.
+
 The heart is a single data-driven core, [`wickra-terminal-core`](crates/wickra-terminal-core):
 it folds market events into an O(1) `AppState` and turns panels into
 **view-models** (values, series, colours) — never renderer commands. The TUI maps

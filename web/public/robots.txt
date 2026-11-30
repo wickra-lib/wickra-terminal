@@ -1,0 +1,5 @@
+# The app is one page; there is no sitemap.
+# Content-Signal: https://contentsignals.org
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /

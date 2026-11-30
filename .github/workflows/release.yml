@@ -260,7 +260,7 @@ jobs:
           python-version: "3.11"
       - name: Sync root README into bindings/python so it ships with the wheel
         shell: bash
-        run: cp README.md bindings/python/README.md
+        run: node .github/scripts/readme-links.mjs README.md bindings/python/README.md
       # The Python binding takes `wickra-terminal-core` with default features,
       # and `live` is one of them -- so the wheel carries the native exchange
       # facade and, through reqwest and rustls, `ring`. This comment used to say
@@ -343,7 +343,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Sync root README into bindings/python so it ships in the sdist
-        run: cp README.md bindings/python/README.md
+        run: node .github/scripts/readme-links.mjs README.md bindings/python/README.md
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           working-directory: bindings/python
@@ -565,7 +565,7 @@ jobs:
 
       - name: Sync root README into bindings/node so it ships with the npm tarball
         shell: bash
-        run: cp ../../README.md README.md
+        run: node ../../.github/scripts/readme-links.mjs ../../README.md README.md
         working-directory: bindings/node
 
       - name: Publish main package to npm (idempotent)
@@ -652,7 +652,7 @@ jobs:
             const pkg = JSON.parse(fs.readFileSync('package.json'));
             pkg.author = 'kingchenc <support@wickra.org>';
             pkg.repository = { type: 'git', url: 'https://github.com/wickra-lib/wickra-terminal' };
-            pkg.homepage = 'https://github.com/wickra-lib/wickra-terminal';
+            pkg.homepage = 'https://terminal.wickra.org';
             pkg.bugs = { url: 'https://github.com/wickra-lib/wickra-terminal/issues' };
             pkg.license = 'MIT OR Apache-2.0';
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
