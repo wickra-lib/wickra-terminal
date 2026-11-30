@@ -139,6 +139,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>
 - **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
+- **WebAssembly API page:** <https://terminal.wickra.org/api/wasm>
 - **Runnable example:** [`examples/wasm/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/wasm)
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>

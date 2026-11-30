@@ -139,6 +139,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>
 - **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
+- **Java API page:** <https://terminal.wickra.org/api/java>
 - **Runnable example:** [`examples/java/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/java)
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>

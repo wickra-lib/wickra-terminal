@@ -278,6 +278,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>
 - **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
+- **C and C++ API page:** <https://terminal.wickra.org/api/c>
 - **Runnable example:** [`examples/c/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/c)
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>

@@ -166,6 +166,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>
 - **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
+- **Go API page:** <https://terminal.wickra.org/api/go>
 - **Runnable example:** [`examples/go/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/go)
 
 - **Repository:** <https://github.com/wickra-lib/wickra-terminal>
