@@ -11,8 +11,6 @@
 
 ---
 
-> **▶ Live demo:** the Wickra library's own 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **One core. Ten languages. Two renderers — for Node.js. `npm install wickra-terminal` — prebuilt native binary, no system dependencies.**
 
 Node.js bindings for the [wickra-terminal](https://github.com/wickra-lib/wickra-terminal) data-driven core, built with
@@ -25,13 +23,6 @@ binding.
 ```bash
 npm install wickra-terminal
 ```
-
-The native addon ships as a prebuilt binary per platform (Linux, macOS,
-Windows — x64 and arm64), selected automatically through optional
-dependencies. There is nothing to compile.
-
-The native addon ships as a per-platform optional dependency, so there is no
-compile step on install.
 
 ### Requirements
 
@@ -68,17 +59,27 @@ console.log(version());
 
 ### API
 
-| Name | Returns |
-|------|---------|
-| `new Terminal(configJson)` | A handle; throws on an invalid config |
-| `term.command(cmdJson)` | The frame JSON; throws on an invalid command |
-| `term.version()` | The library version |
-| `version()` | The same string, as a free function |
+A `Terminal` takes its config as a string and has `command(json)`, which returns the
+frame as a string. Both throw on input they do not understand. `version()` is there as
+a method and as an export of the module.
 
 ### The command protocol
 
-Every binding drives the same nineteen commands, and the frame that comes back is
-the same JSON in all of them:
+A Node process often sits between a feed and several screens. It sends
+the same nineteen commands as any other host, and seen from there they group like this:
+
+| Command | Effect |
+|---------|--------|
+| `Subscribe`, `Tick` | enough for a moving market: `setInterval`, then `ws.send(frame)` |
+| `AddSource`, `RemoveSource`, `Unsubscribe` | follow another venue or market without restarting the process |
+| `Feed`, `FeedDerivatives` | for a `Manual` source: events and funding from the socket library you already use |
+| `SetFocus`, `SetTimeframe`, `AddPanel`, `RemovePanel`, `MovePanel` | what a client may ask for; every client of one `Terminal` then sees it |
+| `ListIndicators`, `AddIndicator`, `RemoveIndicator` | the catalogue for a menu, and the overlays chosen in it |
+| `SetRecording`, `ExportRecording` | keep the last n events in memory and write them with `fs.writeFile` |
+| `Seek`, `ReplayPosition` | serve that recording again and let the client scrub in it |
+
+Their fields are in
+[RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary).
 
 ### What `npm install` pulls down
 
@@ -92,64 +93,24 @@ is for, so npm installs exactly the one your machine needs and skips the rest.
 back to the platform package, which is what makes a locally built binary work
 without reinstalling.
 
-| Command | Effect |
-|---------|--------|
-| `Tick` | Poll every source, fold what arrived, return the frame |
-| `Subscribe` / `Unsubscribe` | Add or drop a market on one source |
-| `SetFocus` | Choose the market the panels render |
-| `AddSource` / `RemoveSource` | Attach or detach a feed at run time |
-| `Seek` | Rewind or fast-forward a replay source (the time machine) |
-| `Feed` | Hand an event to a `Manual` source from the host |
-| `FeedDerivatives` | Fold a derivatives update -- funding, open interest, positioning, mark/index/futures -- into a market |
-| `AddIndicator` / `RemoveIndicator` | Track or drop an indicator on every market |
-| `SetTimeframe` | Set the bar size the candle-input indicators are fed at |
-| `ListIndicators` | The catalogue: every indicator, profile and bar type this build accepts, each with its default parameters |
-| `ReplayPosition` | Where a replayable source stands, for a time-machine scrubber. Answers `0/0` for a source that is not a recording |
-| `ExportRecording` / `SetRecording` | Save the recorded events in the shape `Replay` takes, and turn recording on or off |
-| `AddPanel` / `RemovePanel` / `MovePanel` | Place a panel on the layout, take one off, or move and resize one -- the layout is no longer fixed at start-up |
-
-`ListIndicators` is the one command that answers rather than renders, and each
-row carries `needs_reference`, which marks the pairwise indicators that compare
-two markets and so require a `reference` symbol in their spec. A row for one of
-the two friendly aliases also carries `alias_of` naming the canonical kind it
-builds, so `Macd` and `MacdIndicator` read as one indicator rather than two.
-
-A frame is `{"panels": [...]}`, one entry per configured panel, each tagged with
-its `panel` kind — `chart`, `book`, `tape`, `watchlist`, `footprint`, `profile`, `bars`. See
-[`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs) for the panel and source references.
-
 ### Cross-language equality
 
-The same config and the same command sequence produce a byte-identical frame in
-Rust, Python, Node.js, WASM, C, C++, C#, Go, Java and R. That is not an aspiration:
-[`golden/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden) holds a recorded feed and the expected frame,
-and every binding's test suite asserts its own output against that one file.
+`node --test` feeds the addon the recording in
+[`golden/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden) and fails if
+the frame string differs from the committed one in a single character.
 
 ## Benchmark
 
-`benchmarks/` reports this binding's throughput over the shared core. It measures
-the call overhead of napi-rs, not a cross-library ratio (the same Rust core runs
-under every binding) — see the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md) for the
-numbers, the machine and how each harness is run.
+Node is the fastest of the bindings, 65 700 ticks a second or 15.2 µs each, 0.4 above
+Rust without any boundary. `node benchmarks/throughput.js` measures your machine;
+[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md)
+ranks the others.
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
-- **Runnable example:** [`examples/node/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/node)
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Panels, sources, renderers, streaming:** [`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs)
-- **Cookbook:** [`docs/Cookbook.md`](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/Cookbook.md)
-- **Built on Wickra:** <https://github.com/wickra-lib/wickra> · <https://docs.wickra.org>
-
-Wickra Terminal ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **API page:** <https://terminal.wickra.org/api/node>
+- **Examples:** [`synth_terminal.js`, `time_machine.js`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/node)
+- **Which venues it can stream:** [SOURCES.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/SOURCES.md)
 
 ## Security
 

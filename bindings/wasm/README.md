@@ -11,8 +11,6 @@
 
 ---
 
-> **▶ Live demo:** the Wickra library's own 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **One core. Ten languages. Two renderers — for WASM. `npm install wickra-terminal-wasm` — pure WebAssembly, runs anywhere a modern JS engine does.**
 
 WebAssembly bindings for the [wickra-terminal](https://github.com/wickra-lib/wickra-terminal) data-driven core, built
@@ -57,9 +55,9 @@ node --test bindings/wasm/tests/*.test.cjs
 ## Quick start
 
 ```js
-import init, { Terminal, version } from "wickra-terminal-wasm";
-
-await init();
+// The npm package is wasm-pack's bundler build (Vite with vite-plugin-wasm, webpack 5).
+// A --target web build has a default export instead: await init() before the first call.
+import { Terminal, version } from "wickra-terminal-wasm";
 
 const term = new Terminal(JSON.stringify({
   sources: [{ Synth: { seed: 1 } }],
@@ -73,82 +71,51 @@ console.log(frame.panels[0], version());
 
 ### API
 
-| Name | Returns |
-|------|---------|
-| `new Terminal(configJson)` | A handle; throws on an invalid config |
-| `term.command(cmdJson)` | The frame JSON; throws on an invalid command |
-| `term.version()` | The library version |
-| `version()` | The same string, as a free function |
-| `term.free()` | Releases the handle |
+`new Terminal(config)` and `term.command(json)` throw on JSON they cannot use.
+`version()` works without a terminal.
 
-`free()` is not optional housekeeping: wasm-bindgen hands out a pointer with no
-finaliser, so a terminal dropped without it leaks its linear-memory allocation
-for the lifetime of the page. Anything that rebuilds a terminal — a config
-change, a source swap — must release the old one.
+Call `term.free()` when the view is closed, and on the old terminal whenever a changed
+config or source makes a new one. The package registers each terminal with a
+`FinalizationRegistry`, so a forgotten one is released too, but only when the garbage
+collector runs; it cannot see how much WebAssembly memory hangs on the small object.
 
 ### The command protocol
 
-Every binding drives the same nineteen commands, and the frame that comes back is
-the same JSON in all of them:
+The page sends the same nineteen commands as the native TUI, and two of them carry it:
+hand each message of your WebSocket in with `Feed`, then `Tick` once per animation frame.
 
 | Command | Effect |
 |---------|--------|
-| `Tick` | Poll every source, fold what arrived, return the frame |
-| `Subscribe` / `Unsubscribe` | Add or drop a market on one source |
-| `SetFocus` | Choose the market the panels render |
-| `AddSource` / `RemoveSource` | Attach or detach a feed at run time |
-| `Seek` | Rewind or fast-forward a replay source (the time machine) |
-| `Feed` | Hand an event to a `Manual` source from the host |
-| `FeedDerivatives` | Fold a derivatives update -- funding, open interest, positioning, mark/index/futures -- into a market |
-| `AddIndicator` / `RemoveIndicator` | Track or drop an indicator on every market |
-| `SetTimeframe` | Set the bar size the candle-input indicators are fed at |
-| `ListIndicators` | The catalogue: every indicator, profile and bar type this build accepts, each with its default parameters |
-| `ReplayPosition` | Where a replayable source stands, for a time-machine scrubber. Answers `0/0` for a source that is not a recording |
-| `ExportRecording` / `SetRecording` | Save the recorded events in the shape `Replay` takes, and turn recording on or off |
-| `AddPanel` / `RemovePanel` / `MovePanel` | Place a panel on the layout, take one off, or move and resize one -- the layout is no longer fixed at start-up |
+| `Feed`, `FeedDerivatives` | in `onmessage`: a trade, a book update, a funding rate becomes state |
+| `Tick` | in `requestAnimationFrame`: the view-models to put on the canvas |
+| `AddSource`, `RemoveSource`, `Subscribe`, `Unsubscribe` | `Manual`, `Replay` and `Synth` work here; `Live` is native only |
+| `SetFocus`, `SetTimeframe`, `AddPanel`, `MovePanel`, `RemovePanel` | clicks and drags on the page |
+| `ListIndicators`, `AddIndicator`, `RemoveIndicator` | a search box over the catalogue; its answer is about 30 kB, so fetch it once |
+| `SetRecording`, `ExportRecording` | the visitor's session as a string for a `Blob` download |
+| `Seek`, `ReplayPosition` | an `<input type="range">` over that recording |
 
-`ListIndicators` is the one command that answers rather than renders, and each
-row carries `needs_reference`, which marks the pairwise indicators that compare
-two markets and so require a `reference` symbol in their spec. A row for one of
-the two friendly aliases also carries `alias_of` naming the canonical kind it
-builds, so `Macd` and `MacdIndicator` read as one indicator rather than two.
-
-A frame is `{"panels": [...]}`, one entry per configured panel, each tagged with
-its `panel` kind — `chart`, `book`, `tape`, `watchlist`, `footprint`, `profile`, `bars`. See
-[`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs) for the panel and source references.
+[`examples/wasm/index.html`](https://github.com/wickra-lib/wickra-terminal/blob/main/examples/wasm/index.html)
+uses four of them, [RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary)
+describes all.
 
 ### Cross-language equality
 
-The same config and the same command sequence produce a byte-identical frame in
-Rust, Python, Node.js, WASM, C, C++, C#, Go, Java and R. That is not an aspiration:
-[`golden/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden) holds a recorded feed and the expected frame,
-and every binding's test suite asserts its own output against that one file.
+`node --test` runs the recording of
+[`golden/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden) through the
+`nodejs` build and expects the native frame, so what the TUI shows the page shows too.
 
 ## Benchmark
 
-`benchmarks/` reports this binding's throughput over the shared core. It measures
-the call overhead of wasm-bindgen, not a cross-library ratio (the same Rust core runs
-under every binding) — see the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md) for the
-numbers, the machine and how each harness is run.
+WebAssembly is the slowest way in, 27.6 µs per tick against 14.9 in Rust: every string
+is copied into linear memory and out again. For a page that draws sixty times a second
+that is less than two thousandths of its time
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
-- **Runnable example:** [`examples/wasm/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/wasm)
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Panels, sources, renderers, streaming:** [`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs)
-- **Cookbook:** [`docs/Cookbook.md`](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/Cookbook.md)
-- **Built on Wickra:** <https://github.com/wickra-lib/wickra> · <https://docs.wickra.org>
-
-Wickra Terminal ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **WebAssembly API page:** <https://terminal.wickra.org/api/wasm>
+- **A page to start from:** [`examples/wasm/index.html`](https://github.com/wickra-lib/wickra-terminal/blob/main/examples/wasm/index.html)
+- **A whole application:** the renderer in [`web/`](https://github.com/wickra-lib/wickra-terminal/tree/main/web), WebSocket included
 
 ## Security
 

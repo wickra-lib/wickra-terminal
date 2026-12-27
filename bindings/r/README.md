@@ -11,14 +11,10 @@
 
 ---
 
-> **▶ Live demo:** the Wickra library's own 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **One core. Ten languages. Two renderers — for R. `install.packages("wickraterminal", repos = "https://wickra-lib.r-universe.dev")` — over the C ABI via `.Call`, prebuilt library fetched on install.**
 
-R bindings for the [wickra-terminal](https://github.com/wickra-lib/wickra-terminal) data-driven core, over its C ABI hub
-via `.Call`. Build a terminal from a JSON config, drive it with command JSON,
-read back frame view-models — the same protocol as the native TUI and every
-other binding.
+The state behind a trading terminal, as R data: configure panels and feeds in JSON, ask
+for a frame, and get order book, tape, chart and indicators of one moment.
 
 ## Install
 
@@ -28,17 +24,10 @@ From r-universe:
 install.packages("wickraterminal", repos = "https://wickra-lib.r-universe.dev")
 ```
 
-The package's `configure` downloads the prebuilt C ABI library for this exact
-version from the GitHub release and bundles it, so an ordinary install needs
-nothing but a C toolchain (Rtools on Windows) for the thin `.Call` glue layer. To
-build against a local checkout instead, point it at the header and library with
-the environment variables below.
-
 ### Requirements
 
-- R 4.0 or newer and a C toolchain (Rtools on Windows)
-- The `wickra_terminal` C ABI library and header, located out-of-tree via two
-  environment variables (below)
+- R 4.1 or newer and a C toolchain (Rtools on Windows). The terminal core itself is
+  fetched during the installation, or taken from the two variables below.
 
 ### Building from this repository (contributors)
 
@@ -86,67 +75,39 @@ collector releases the native terminal — there is no explicit close.
 
 ### The command protocol
 
-Every binding drives the same nineteen commands, and the frame that comes back is
-the same JSON in all of them:
+From R the terminal is mostly a way to look into a recording: `Seek` to a point, `Tick`,
+read the panels, plot them yourself. `wkterm_command` knows the same nineteen commands
+as every other binding. How often a script needs them:
 
 | Command | Effect |
 |---------|--------|
-| `Tick` | Poll every source, fold what arrived, return the frame |
-| `Subscribe` / `Unsubscribe` | Add or drop a market on one source |
-| `SetFocus` | Choose the market the panels render |
-| `AddSource` / `RemoveSource` | Attach or detach a feed at run time |
-| `Seek` | Rewind or fast-forward a replay source (the time machine) |
-| `Feed` | Hand an event to a `Manual` source from the host |
-| `FeedDerivatives` | Fold a derivatives update -- funding, open interest, positioning, mark/index/futures -- into a market |
-| `AddIndicator` / `RemoveIndicator` | Track or drop an indicator on every market |
-| `SetTimeframe` | Set the bar size the candle-input indicators are fed at |
-| `ListIndicators` | The catalogue: every indicator, profile and bar type this build accepts, each with its default parameters |
-| `ReplayPosition` | Where a replayable source stands, for a time-machine scrubber. Answers `0/0` for a source that is not a recording |
-| `ExportRecording` / `SetRecording` | Save the recorded events in the shape `Replay` takes, and turn recording on or off |
-| `AddPanel` / `RemovePanel` / `MovePanel` | Place a panel on the layout, take one off, or move and resize one -- the layout is no longer fixed at start-up |
+| `Seek`, `Tick`, `ReplayPosition` | in the loop: go to an event, take a step, see how many are left |
+| `Subscribe`, `SetFocus`, `SetTimeframe`, `AddIndicator`, `AddPanel` | once at the top, unless the config string says it already |
+| `Feed`, `FeedDerivatives` | once per row, when the data comes out of a data frame of yours |
+| `ListIndicators` | in the console, to find the name and the parameters of an indicator |
+| `AddSource`, `RemoveSource`, `Unsubscribe`, `RemoveIndicator`, `RemovePanel`, `MovePanel` | seldom: a new `wkterm_new` with another config is as short |
+| `SetRecording`, `ExportRecording` | for a live feed you want to analyse later; `writeLines` saves the answer |
 
-`ListIndicators` is the one command that answers rather than renders, and each
-row carries `needs_reference`, which marks the pairwise indicators that compare
-two markets and so require a `reference` symbol in their spec. A row for one of
-the two friendly aliases also carries `alias_of` naming the canonical kind it
-builds, so `Macd` and `MacdIndicator` read as one indicator rather than two.
-
-A frame is `{"panels": [...]}`, one entry per configured panel, each tagged with
-its `panel` kind — `chart`, `book`, `tape`, `watchlist`, `footprint`, `profile`, `bars`. See
-[`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs) for the panel and source references.
+What each one carries is in
+[RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary).
 
 ### Cross-language equality
 
-The same config and the same command sequence produce a byte-identical frame in
-Rust, Python, Node.js, WASM, C, C++, C#, Go, Java and R. That is not an aspiration:
-[`golden/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden) holds a recorded feed and the expected frame,
-and every binding's test suite asserts its own output against that one file.
+`run_tests.R` compares the frame of the recorded feed with
+[`golden/expected/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden/expected),
+which Rust wrote.
 
 ## Benchmark
 
-`benchmarks/` reports this binding's throughput over the shared core. It measures
-the call overhead of R's native `.Call` interface over the C ABI, not a cross-library ratio (the same Rust core runs
-under every binding) — see the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md) for the
-numbers, the machine and how each harness is run.
+22.4 µs per tick, 7.5 more than Rust: that is R's interpreter around the call, not the
+call. 44 700 frames a second remain. The harness is in `benchmarks/`, the table in
+[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
-- **Runnable example:** [`examples/r/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/r)
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Panels, sources, renderers, streaming:** [`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs)
-- **Cookbook:** [`docs/Cookbook.md`](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/Cookbook.md)
-- **Built on Wickra:** <https://github.com/wickra-lib/wickra> · <https://docs.wickra.org>
-
-Wickra Terminal ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **R API page:** <https://terminal.wickra.org/api/r>
+- **Examples:** [`synth_terminal.R` and `time_machine.R`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/r)
+- **State and bars behind a frame:** [STREAMING.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/STREAMING.md)
 
 ## Security
 

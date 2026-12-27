@@ -1,6 +1,6 @@
 {
   "name": "wickra-terminal-win32-x64-msvc",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Native binding for wickra-terminal (Windows x64 MSVC). Installed automatically as an optional dependency of wickra-terminal on matching platforms.",
   "main": "wickra-terminal.win32-x64-msvc.node",
   "files": [
@@ -22,5 +22,5 @@
     "type": "git",
     "url": "https://github.com/wickra-lib/wickra-terminal"
   },
-  "homepage": "https://github.com/wickra-lib/wickra-terminal"
+  "homepage": "https://terminal.wickra.org"
 }

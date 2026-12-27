@@ -22,6 +22,8 @@ body {
 
 .bar {
   display: flex;
+  /* On a phone the controls wrap instead of pushing the page sideways. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
@@ -189,7 +191,7 @@ td {
 }
 
 .chip {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 6px;
   cursor: pointer;
 }

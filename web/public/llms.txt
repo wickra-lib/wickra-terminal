@@ -1,0 +1,13 @@
+# Wickra Terminal Web
+
+> The Wickra trading terminal in your browser: live charts, order book and tape on the same core as the native TUI, compiled to WebAssembly.
+
+Live charts, an order book and a trade tape over live, replayed or synthetic market data. This is the Web renderer of Wickra Terminal: the same data-driven core as the native TUI, compiled to WebAssembly and running in this page.
+
+## Links
+
+- [Wickra Terminal](https://terminal.wickra.org)
+- [Documentation](https://docs.wickra.org)
+- [Wickra — the indicator core](https://wickra.org)
+- [Source on GitHub](https://github.com/wickra-lib/wickra-terminal)
+- [Wickra ecosystem](https://wickra.org/llms.txt): the core library and every product built on it.

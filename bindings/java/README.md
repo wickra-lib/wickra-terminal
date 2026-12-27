@@ -11,8 +11,6 @@
 
 ---
 
-> **▶ Live demo:** the Wickra library's own 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **One core. Ten languages. Two renderers — for Java. `org.wickra:wickra-terminal` — prebuilt native library inside the jar, no JNI, no system dependencies.**
 
 JVM bindings for the [wickra-terminal](https://github.com/wickra-lib/wickra-terminal) data-driven core, over the Wickra
@@ -26,8 +24,8 @@ to build or ship.
 ## Requirements
 
 - A JVM with a finalized FFM API — `maven.compiler.release` 22
-- The native `wickra_terminal` library, located at run time via the
-  `native.lib.dir` system property
+- Nothing else: the jar has the native `wickra_terminal` library in it and unpacks it to
+  a temporary file. `-Dnative.lib.dir=<dir>` makes it load one of your own instead
 
 ## Install
 
@@ -37,18 +35,15 @@ Maven:
 <dependency>
   <groupId>org.wickra</groupId>
   <artifactId>wickra-terminal</artifactId>
-  <version>0.2.3</version>
+  <version>0.2.4</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("org.wickra:wickra-terminal:0.2.3")
+implementation("org.wickra:wickra-terminal:0.2.4")
 ```
-
-The native library ships prebuilt per platform inside the jar and is
-extracted automatically on first use. There is nothing to compile.
 
 ### Building from this repository (contributors)
 
@@ -57,8 +52,8 @@ cargo build -p wickra-terminal-c     # produces the native wickra_terminal libra
 mvn -f bindings/java/pom.xml test    # loads it from target/debug via native.lib.dir
 ```
 
-The `native.lib.dir` system property defaults to the workspace `target/debug`
-directory; the release pipeline stages the library per platform.
+In that build `pom.xml` sets `native.lib.dir` to the workspace's `target/debug`; the
+release pipeline puts one library per platform into the jar.
 
 ## Quick start
 
@@ -77,78 +72,49 @@ try (Terminal term = new Terminal(
 
 ### API
 
-| Name | Returns |
-|------|---------|
-| `new Terminal(configJson)` | A handle; throws on an invalid config |
-| `term.command(cmdJson)` | The frame JSON; throws on an invalid command |
-| `Terminal.version()` | The library version |
-| `term.close()` | Releases the native handle |
+`new Terminal(config)` throws if the config is wrong; `command(json)` returns the
+frame; `close()`, best left to try-with-resources, ends the feeds it opened.
+`Terminal.version()` is static.
 
 `Terminal` implements `AutoCloseable`, so try-with-resources is the intended form.
 
 ### The command protocol
 
-Every binding drives the same nineteen commands, and the frame that comes back is
-the same JSON in all of them:
+All state lives in the `Terminal`; what you send are small JSON strings such as
+`{"type":"Tick"}`.
+[RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary)
+has the JSON for the same nineteen commands the other languages send. A command the
+core does not know throws. By the fields they carry beside `type`, which is what a
+string builder in Java has to get right:
 
 | Command | Effect |
 |---------|--------|
-| `Tick` | Poll every source, fold what arrived, return the frame |
-| `Subscribe` / `Unsubscribe` | Add or drop a market on one source |
-| `SetFocus` | Choose the market the panels render |
-| `AddSource` / `RemoveSource` | Attach or detach a feed at run time |
-| `Seek` | Rewind or fast-forward a replay source (the time machine) |
-| `Feed` | Hand an event to a `Manual` source from the host |
-| `FeedDerivatives` | Fold a derivatives update -- funding, open interest, positioning, mark/index/futures -- into a market |
-| `AddIndicator` / `RemoveIndicator` | Track or drop an indicator on every market |
-| `SetTimeframe` | Set the bar size the candle-input indicators are fed at |
-| `ListIndicators` | The catalogue: every indicator, profile and bar type this build accepts, each with its default parameters |
-| `ReplayPosition` | Where a replayable source stands, for a time-machine scrubber. Answers `0/0` for a source that is not a recording |
-| `ExportRecording` / `SetRecording` | Save the recorded events in the shape `Replay` takes, and turn recording on or off |
-| `AddPanel` / `RemovePanel` / `MovePanel` | Place a panel on the layout, take one off, or move and resize one -- the layout is no longer fixed at start-up |
-
-`ListIndicators` is the one command that answers rather than renders, and each
-row carries `needs_reference`, which marks the pairwise indicators that compare
-two markets and so require a `reference` symbol in their spec. A row for one of
-the two friendly aliases also carries `alias_of` naming the canonical kind it
-builds, so `Macd` and `MacdIndicator` read as one indicator rather than two.
-
-A frame is `{"panels": [...]}`, one entry per configured panel, each tagged with
-its `panel` kind — `chart`, `book`, `tape`, `watchlist`, `footprint`, `profile`, `bars`. See
-[`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs) for the panel and source references.
+| `Tick`, `ListIndicators`, `ExportRecording` | nothing else: these three can be `static final` strings |
+| `Subscribe`, `Unsubscribe`, `SetFocus` | `source`, a number from 0, and `symbol` as `BTC/USDT` |
+| `Seek`, `ReplayPosition` | `source`; the first also wants the `index` to go to |
+| `AddSource`, `RemoveSource` | `spec` for a new feed, `id` for the one to close |
+| `Feed`, `FeedDerivatives` | `source` with an `event`, or with `symbol` and `update` |
+| `AddIndicator`, `RemoveIndicator` | `spec` to add, `label` such as `Sma(20)` to drop |
+| `AddPanel`, `MovePanel`, `RemovePanel` | `spec`; `index` and `rect`; `index`, counted from zero |
+| `SetTimeframe`, `SetRecording` | `timeframe` such as `4h`; `capacity`, or `null` to stop |
 
 ### Cross-language equality
 
-The same config and the same command sequence produce a byte-identical frame in
-Rust, Python, Node.js, WASM, C, C++, C#, Go, Java and R. That is not an aspiration:
-[`golden/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden) holds a recorded feed and the expected frame,
-and every binding's test suite asserts its own output against that one file.
+A JUnit test feeds the recording under
+[`golden/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden) to this
+binding and expects the frame Rust wrote there.
 
 ## Benchmark
 
-`benchmarks/` reports this binding's throughput over the shared core. It measures
-the call overhead of the Java Foreign Function & Memory API over the C ABI, not a cross-library ratio (the same Rust core runs
-under every binding) — see the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md) for the
-numbers, the machine and how each harness is run.
+Java draws 62 400 frames a second from a three-panel terminal, 16.0 µs each, only
+1.2 µs more than Rust calling itself. Nearly all of it is JSON and view-models, see
+[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
-- **Runnable example:** [`examples/java/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/java)
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Panels, sources, renderers, streaming:** [`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs)
-- **Cookbook:** [`docs/Cookbook.md`](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/Cookbook.md)
-- **Built on Wickra:** <https://github.com/wickra-lib/wickra> · <https://docs.wickra.org>
-
-Wickra Terminal ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Java API page:** <https://terminal.wickra.org/api/java>
+- **Examples:** [`SynthTerminal.java` and `TimeMachine.java`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/java)
+- **The fields of each panel:** [PANELS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/PANELS.md)
 
 ## Security
 

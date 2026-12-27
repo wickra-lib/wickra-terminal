@@ -48,9 +48,10 @@ completely and this document changes first.
   fails to build rather than needing to be noticed. This section used to rest on
   the absence of such code, which is a weaker thing: absence is a fact about
   today, and a type is a fact about tomorrow.
-- **Panics never unwind across the C ABI.** The release profile is
-  `panic = "abort"`, because unwinding through C is undefined behaviour. Every
-  export null-checks its pointers and returns a typed error code.
+- **Panics never unwind across the C ABI.** Unwinding through C is undefined
+  behaviour, so every export that runs code catches a panic first (the workspace is
+  built with `panic = "unwind"` for that). Every export null-checks its pointers and
+  returns a typed error code.
 - **Defensive parsing, fuzzed.** Five targets run on every push, and malformed
   input has to yield a typed error rather than a panic in each:
 

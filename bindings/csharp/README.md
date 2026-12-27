@@ -11,8 +11,6 @@
 
 ---
 
-> **▶ Live demo:** the Wickra library's own 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **One core. Ten languages. Two renderers — for C#. `dotnet add package WickraTerminal` — prebuilt native library, no system dependencies.**
 
 .NET bindings for the [wickra-terminal](https://github.com/wickra-lib/wickra-terminal) data-driven core, over the Wickra
@@ -25,9 +23,6 @@ and every other binding.
 ```bash
 dotnet add package WickraTerminal
 ```
-
-The native library ships prebuilt per platform under `runtimes/<rid>/native/`,
-selected automatically. There is nothing to compile. Targets .NET 8 and later.
 
 ### Requirements
 
@@ -43,8 +38,8 @@ dotnet test bindings/csharp/WickraTerminal.Tests
 dotnet run --project examples/csharp        # the runnable example
 ```
 
-Both the test project and the example copy the native library next to their
-output so the default P/Invoke resolver finds it, on Windows, Linux and macOS.
+Tests and example take `wickra_terminal` from the Cargo target directory and put it
+beside their own output.
 
 ## Quick start
 
@@ -63,79 +58,49 @@ Console.WriteLine(Terminal.Version());
 
 ### API
 
-| Name | Returns |
-|------|---------|
-| `new Terminal(configJson)` | A handle; throws on an invalid config |
-| `term.Command(cmdJson)` | The frame JSON; throws on an invalid command |
-| `Terminal.Version()` | The library version |
-| `term.Dispose()` | Releases the native handle |
+A `Terminal` is made from a config string and lives in a `using`. `Command` returns
+the frame as a string for `System.Text.Json`; a config or a command that makes no
+sense throws. `Terminal.Version()` is static.
 
 `Terminal` implements `IDisposable` and carries a finaliser, so `using` is the
 intended form but a dropped handle is still reclaimed.
 
 ### The command protocol
 
-Every binding drives the same nineteen commands, and the frame that comes back is
-the same JSON in all of them:
+A WPF or Avalonia window sends the same nineteen commands as the TUI. Which control
+would send which:
 
 | Command | Effect |
 |---------|--------|
-| `Tick` | Poll every source, fold what arrived, return the frame |
-| `Subscribe` / `Unsubscribe` | Add or drop a market on one source |
-| `SetFocus` | Choose the market the panels render |
-| `AddSource` / `RemoveSource` | Attach or detach a feed at run time |
-| `Seek` | Rewind or fast-forward a replay source (the time machine) |
-| `Feed` | Hand an event to a `Manual` source from the host |
-| `FeedDerivatives` | Fold a derivatives update -- funding, open interest, positioning, mark/index/futures -- into a market |
-| `AddIndicator` / `RemoveIndicator` | Track or drop an indicator on every market |
-| `SetTimeframe` | Set the bar size the candle-input indicators are fed at |
-| `ListIndicators` | The catalogue: every indicator, profile and bar type this build accepts, each with its default parameters |
-| `ReplayPosition` | Where a replayable source stands, for a time-machine scrubber. Answers `0/0` for a source that is not a recording |
-| `ExportRecording` / `SetRecording` | Save the recorded events in the shape `Replay` takes, and turn recording on or off |
-| `AddPanel` / `RemovePanel` / `MovePanel` | Place a panel on the layout, take one off, or move and resize one -- the layout is no longer fixed at start-up |
+| `Tick` | a `DispatcherTimer`: every elapse gives the frame to redraw from |
+| `Subscribe`, `Unsubscribe`, `SetFocus`, `SetTimeframe` | the symbol list and the box beside it that picks `1m` or `4h` |
+| `AddPanel`, `MovePanel`, `RemovePanel` | dragging, resizing and closing a tile of the window |
+| `ListIndicators`, `AddIndicator`, `RemoveIndicator` | an "add indicator" dialog: the first fills its list, the others act on the choice |
+| `SetRecording`, `ExportRecording` | a record button, and *Save as*: the export is the text of the file |
+| `ReplayPosition`, `Seek` | a slider under the chart, its value and its movement |
+| `AddSource`, `RemoveSource` | opening and closing a feed from a menu |
+| `Feed`, `FeedDerivatives` | no control at all: prices your own .NET client received |
 
-`ListIndicators` is the one command that answers rather than renders, and each
-row carries `needs_reference`, which marks the pairwise indicators that compare
-two markets and so require a `reference` symbol in their spec. A row for one of
-the two friendly aliases also carries `alias_of` naming the canonical kind it
-builds, so `Macd` and `MacdIndicator` read as one indicator rather than two.
-
-A frame is `{"panels": [...]}`, one entry per configured panel, each tagged with
-its `panel` kind — `chart`, `book`, `tape`, `watchlist`, `footprint`, `profile`, `bars`. See
-[`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs) for the panel and source references.
+The JSON of each is in
+[RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary).
 
 ### Cross-language equality
 
-The same config and the same command sequence produce a byte-identical frame in
-Rust, Python, Node.js, WASM, C, C++, C#, Go, Java and R. That is not an aspiration:
-[`golden/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden) holds a recorded feed and the expected frame,
-and every binding's test suite asserts its own output against that one file.
+The xUnit suite replays the feed recorded in
+[`golden/`](https://github.com/wickra-lib/wickra-terminal/tree/main/golden) and wants
+exactly the frame that is stored next to it.
 
 ## Benchmark
 
-`benchmarks/` reports this binding's throughput over the shared core. It measures
-the call overhead of `[LibraryImport]` P/Invoke over the C ABI, not a cross-library ratio (the same Rust core runs
-under every binding) — see the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md) for the
-numbers, the machine and how each harness is run.
+16.5 µs from `Command` to a three-panel frame, 60 700 of them a second. A display at
+144 Hz asks for one every 6 900 µs. Setup and the other bindings:
+[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
-- **Runnable example:** [`examples/csharp/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/csharp)
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Panels, sources, renderers, streaming:** [`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs)
-- **Cookbook:** [`docs/Cookbook.md`](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/Cookbook.md)
-- **Built on Wickra:** <https://github.com/wickra-lib/wickra> · <https://docs.wickra.org>
-
-Wickra Terminal ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **C# API page:** <https://terminal.wickra.org/api/csharp>
+- **Examples:** [`Program.cs` and `TimeMachine.cs`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/csharp)
+- **The fields to draw, panel by panel:** [PANELS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/PANELS.md)
 
 ## Security
 

@@ -12,7 +12,7 @@ to the newest release before reporting an issue.
 
 | Version | Supported |
 | --- | --- |
-| 0.2.3 (latest) | :white_check_mark: |
+| 0.2.4 (latest) | :white_check_mark: |
 
 ## Reporting a vulnerability
 
@@ -34,7 +34,7 @@ Please include:
 
 ## What to expect
 
-We aim to acknowledge within a few days, agree a disclosure timeline, and credit
+We acknowledge a report within 5 working days, agree a disclosure timeline, and credit
 reporters who wish to be named once a fix ships.
 
 ## Scope
@@ -43,8 +43,8 @@ In scope:
 
 - **Memory safety across the C ABI.** Ten language bindings call five exported
   functions, four of them across raw pointers; a null, a use-after-free or an unwind across that
-  boundary is the highest-impact class of bug here. The release profile is
-  `panic = "abort"` precisely because unwinding through C is undefined behaviour.
+  boundary is the highest-impact class of bug here. Unwinding through C is
+  undefined behaviour, so every entry point catches a panic before it gets there.
 - **Untrusted input handling.** Config TOML and JSON, command JSON and feed
   events all come from outside. Malformed input must yield a typed error, never a
   panic or a hang.
@@ -122,6 +122,19 @@ or exposure is suspected.
 
 The browser renderer is deployed by Cloudflare's own Git integration rather than
 by a workflow, so no deployment token exists in this repository at all.
+
+## Verifying releases
+
+The release workflow attests the crates, the wheels and sdist, the terminal binaries,
+the C ABI archives, the NuGet package and the jar:
+
+```bash
+gh attestation verify <file> --repo wickra-lib/wickra-terminal
+```
+
+The npm packages carry npm's own provenance. That check, the one of the signed tag and
+an example of a good answer are on
+[Releases and supply chain](https://docs.wickra.org/Releases-and-Supply-Chain).
 
 ## Support timeline and end of support
 
