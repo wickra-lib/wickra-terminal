@@ -35,14 +35,14 @@ Maven:
 <dependency>
   <groupId>org.wickra</groupId>
   <artifactId>wickra-terminal</artifactId>
-  <version>0.2.3</version>
+  <version>0.2.4</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("org.wickra:wickra-terminal:0.2.3")
+implementation("org.wickra:wickra-terminal:0.2.4")
 ```
 
 ### Building from this repository (contributors)
