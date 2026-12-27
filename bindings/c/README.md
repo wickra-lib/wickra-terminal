@@ -11,13 +11,10 @@
 
 ---
 
-> **▶ Live demo:** the Wickra library's own 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **One core. Ten languages. Two renderers — for C / C++. `cargo build -p wickra-terminal-c --release` — a prebuilt shared/static library plus a generated `wickra_terminal.h`, no system dependencies.**
 
-The C ABI hub for [wickra-terminal](https://github.com/wickra-lib/wickra-terminal): a `cdylib` + `staticlib` that every
-C-capable language (C, C++, C#, Go, Java, R) links against. The surface is a
-tiny, JSON-shaped data API — a handle in, command JSON in, frame JSON out.
+Put a trading terminal's state into a C or C++ program and draw it yourself: a config
+in JSON makes a handle, a command in JSON returns the next frame.
 
 Five exports carry all ten languages. `scripts/check_binding_surface.py` asserts
 in CI that each of them reaches every binding, so a language cannot quietly fall
@@ -30,17 +27,11 @@ consumer downloading the ABI gets the ownership layer with it.
 
 ## Install
 
-Grab the prebuilt header + library for your platform from the
-[GitHub releases](https://github.com/wickra-lib/wickra-terminal/releases) — each archive
-has `wickra_terminal.h`, the C++ wrapper where the binding ships one, and the shared/static
-library — or build from source:
-
 ```bash
-cargo build -p wickra-terminal-c --release
-# -> target/release/libwickra_terminal.{so,dylib} or wickra_terminal.dll (+ import lib) + a staticlib
+# Unpack wickra-terminal-c-<target>.tar.gz (include/ with both headers, lib/) from
+#   https://github.com/wickra-lib/wickra-terminal/releases
+cc viewer.c -I include -L lib -lwickra_terminal -lm -o viewer
 ```
-
-Then compile against the header and link the library.
 
 ### Requirements
 
@@ -265,30 +256,15 @@ and every binding's test suite asserts its own output against that one file.
 
 ## Benchmark
 
-`benchmarks/` reports this binding's throughput over the shared core. It measures
-the call overhead of the C ABI itself, not a cross-library ratio (the same Rust core runs
-under every binding) — see the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md) for the
-numbers, the machine and how each harness is run.
+15.35 µs per tick from C and 16.8 from C++, whose wrapper copies the frame into a
+`std::string` and frees the original for you. Rust itself needs 14.85. More in
+[BENCHMARKS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Docs** (guides, spec reference, cookbook): <https://terminal.wickra.org>
-- **C and C++ API page:** <https://terminal.wickra.org/api/c>
-- **Runnable example:** [`examples/c/`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/c)
-
-- **Repository:** <https://github.com/wickra-lib/wickra-terminal>
-- **Panels, sources, renderers, streaming:** [`docs/`](https://github.com/wickra-lib/wickra-terminal/tree/main/docs)
-- **Cookbook:** [`docs/Cookbook.md`](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/Cookbook.md)
-- **Built on Wickra:** <https://github.com/wickra-lib/wickra> · <https://docs.wickra.org>
-
-Wickra Terminal ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **API page:** <https://terminal.wickra.org/api/c>
+- **Examples:** [`synth.c`, `time_machine.c`, `terminal.cpp`](https://github.com/wickra-lib/wickra-terminal/tree/main/examples/c)
+- **The view-models:** [PANELS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/PANELS.md)
 
 ## Security
 
