@@ -42,17 +42,26 @@ A binary built against the module therefore starts and immediately exits with
 library. Point Windows at the bundled directory, or copy the DLL next to your
 executable:
 
+```powershell
+$dir = go list -m -f '{{.Dir}}' github.com/wickra-lib/wickra-terminal-go
+$env:PATH = "$dir\lib\windows_amd64;$env:PATH"
+```
+
 CI cannot catch this: `ci.yml` puts the library directory on `PATH` before
 running the Go tests, which is exactly the step a `go get` consumer has no reason
 to take.
 
 ### Building from this repository (contributors)
 
+This is for a checkout of
+[wickra-terminal](https://github.com/wickra-lib/wickra-terminal), not for the published
+module, which has the libraries in it. The directory is named after your `GOOS_GOARCH`:
+
 ```bash
 cargo build -p wickra-terminal-c --release
-mkdir -p bindings/go/lib/linux_amd64                 # match your GOOS_GOARCH
-cp target/release/libwickra_terminal.so bindings/go/lib/linux_amd64/
-cd bindings/go && go test ./...
+mkdir -p bindings/go/lib/linux_amd64
+cp target/release/libwickra_terminal.so bindings/go/lib/linux_amd64/   # .dylib on macOS, wickra_terminal.dll on Windows
+cd bindings/go && go test ./...                                        # with the library on the loader path
 ```
 
 ## Quick start
@@ -82,21 +91,6 @@ func main() {
 	fmt.Println(wickra.Version())
 }
 ```
-
-### Building from source (contributors)
-
-This section applies to the [wickra-terminal] source repository, not to the
-published module: the released module vendors the libraries and needs none of
-this. It is here because the same file is the module's page on pkg.go.dev, and a
-reader who arrived there should not be sent looking for directories the module
-does not contain.
-
-In a `wickra-terminal` checkout, compile the C ABI hub and stage the library into
-the per-platform directory cgo links against — paths are from the repository
-root:
-
-Then, with the library on the loader path, run `go test ./...` from
-`bindings/go`.
 
 ### The command protocol
 

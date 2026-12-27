@@ -208,8 +208,7 @@ int main() {
     for (int i = 0; i < 20; i++) {
         frame = term.command(R"({"type":"Tick"})");
     }
-    std::printf("%s
-", frame.c_str());
+    std::printf("%s\n", frame.c_str());
 }
 ```
 

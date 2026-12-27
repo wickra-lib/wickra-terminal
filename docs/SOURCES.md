@@ -43,7 +43,7 @@ message in with the `Feed` command. The web renderer ships a Binance bridge
 ## The command surface
 
 At runtime, sources and subscriptions are driven through the data-driven
-[`command_json`](RENDERERS.md) boundary:
+[`command_json`](RENDERERS.md) boundary.
 
 Ids are assigned in order as sources are added, starting after the ones the
 config opened. These examples assume the config opened one, so it holds id 0.

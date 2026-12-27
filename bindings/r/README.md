@@ -26,7 +26,7 @@ install.packages("wickraterminal", repos = "https://wickra-lib.r-universe.dev")
 
 ### Requirements
 
-- R 4.0 or newer and a C toolchain (Rtools on Windows). The terminal core itself is
+- R 4.1 or newer and a C toolchain (Rtools on Windows). The terminal core itself is
   fetched during the installation, or taken from the two variables below.
 
 ### Building from this repository (contributors)

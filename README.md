@@ -310,7 +310,7 @@ laptop, single-threaded, with the default two-indicator overlay:
 | The same tick across the FFI boundary | 17.7 µs | ~56 K/s |
 
 A full tick costs about ten microseconds, so the core sustains a hundred thousand
-of frames per second — far above any renderer's budget, which is the point of the
+frames per second — far above any renderer's budget, which is the point of the
 O(1) fold. The indicator count is a direct multiplier: those numbers are two
 indicators, and the registry offers <!--indicator-count-->497<!--/indicator-count-->. See [BENCHMARKS.md](BENCHMARKS.md).
 

@@ -24,8 +24,8 @@ to build or ship.
 ## Requirements
 
 - A JVM with a finalized FFM API — `maven.compiler.release` 22
-- The native `wickra_terminal` library, located at run time via the
-  `native.lib.dir` system property
+- Nothing else: the jar has the native `wickra_terminal` library in it and unpacks it to
+  a temporary file. `-Dnative.lib.dir=<dir>` makes it load one of your own instead
 
 ## Install
 
@@ -52,8 +52,8 @@ cargo build -p wickra-terminal-c     # produces the native wickra_terminal libra
 mvn -f bindings/java/pom.xml test    # loads it from target/debug via native.lib.dir
 ```
 
-The `native.lib.dir` system property defaults to the workspace `target/debug`
-directory; the release pipeline stages the library per platform.
+In that build `pom.xml` sets `native.lib.dir` to the workspace's `target/debug`; the
+release pipeline puts one library per platform into the jar.
 
 ## Quick start
 

@@ -72,13 +72,12 @@ console.log(frame.panels[0], version());
 ### API
 
 `new Terminal(config)` and `term.command(json)` throw on JSON they cannot use.
-`version()` works without a terminal. JavaScript does not collect WebAssembly memory:
-call `term.free()` when the view is closed.
+`version()` works without a terminal.
 
-`free()` is not optional housekeeping: wasm-bindgen hands out a pointer with no
-finaliser, so a terminal dropped without it leaks its linear-memory allocation
-for the lifetime of the page. Anything that rebuilds a terminal — a config
-change, a source swap — must release the old one.
+Call `term.free()` when the view is closed, and on the old terminal whenever a changed
+config or source makes a new one. The package registers each terminal with a
+`FinalizationRegistry`, so a forgotten one is released too, but only when the garbage
+collector runs; it cannot see how much WebAssembly memory hangs on the small object.
 
 ### The command protocol
 
