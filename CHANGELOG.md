@@ -13,6 +13,8 @@ Corrected documentation and refreshed dependencies; the library code is unchange
 
 ### Changed
 
+- **A release is not measured by Codecov.** A version bump changes generated
+  version strings, which counted as untested lines; the tests run as before.
 - **macOS is tested once, after the merge.** `ci.yml` runs a pull request on
   Linux and Windows; the push to `main` adds one macOS job that runs the same steps
   for every binding, and a release publishes only once that run is green.
