@@ -13,6 +13,9 @@ Corrected documentation and refreshed dependencies; the library code is unchange
 
 ### Changed
 
+- **macOS is tested after the merge, not on every pull request.** `ci.yml` runs a
+  pull request on Linux and Windows; the push to `main` runs the same jobs on macOS as
+  well, and a release publishes only once that run is green.
 - **A release no longer asks Maven Central for its own version.** The check
   whether a version is already on Maven Central read it with `mvn help:evaluate`,
   which first downloads maven-help-plugin from Central; under Central's
