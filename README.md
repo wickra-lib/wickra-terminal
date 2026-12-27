@@ -167,9 +167,9 @@ field in the browser — with one exception worth knowing before you choose:
 **live market data reaches ten venues natively and one in the browser.**
 [docs/RENDERERS.md](docs/RENDERERS.md) has the rest.
 
-The Web row has a prerequisite the TUI row does not: `web/` depends on
-`file:../bindings/wasm/pkg`, which `wasm-pack` produces and no clone contains, so
-`npm install` fails until it has been built once.
+The Web row has a prerequisite the TUI row does not: `web/` takes the core from
+`bindings/wasm/pkg`, which `wasm-pack` produces and no clone contains, so the page finds
+no terminal until it has been built once.
 
 ```bash
 ( cd bindings/wasm && wasm-pack build --target web )
