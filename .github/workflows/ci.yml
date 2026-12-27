@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop: cap a wedged job instead of GitHub's 6h default (headroom for slow registry/package installs)
     # The ui-tui binary and the C ABI cdylib are both named wickra_terminal on
@@ -75,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop: cap a wedged job instead of GitHub's 6h default (headroom for slow registry/package installs)
     steps:
@@ -307,7 +307,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
         # 3.10 is listed in the classifiers but not tested here, and that is
         # deliberate: maturin builds one abi3 wheel against the 3.9 stable ABI
         # (cp39-abi3), so every later minor loads the same binary by the ABI
@@ -518,7 +518,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
         node-version: ["22", "24"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop: cap a wedged job instead of GitHub's 6h default (headroom for slow registry/package installs)
@@ -692,7 +692,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop: cap a wedged job instead of GitHub's 6h default (headroom for slow registry/package installs)
     steps:
@@ -740,7 +740,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
         go: ["stable"]
         # go.mod declares 1.23 as the floor; one row proves the binding still
         # builds there, as the family's Go jobs do.
@@ -837,7 +837,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop: cap a wedged job instead of GitHub's 6h default (headroom for slow registry/package installs)
     steps:
@@ -877,7 +877,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop: cap a wedged job instead of GitHub's 6h default (headroom for slow registry/package installs)
     steps:
@@ -953,7 +953,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop: cap a wedged job instead of GitHub's 6h default (headroom for slow registry/package installs)
     env:
@@ -1346,6 +1346,337 @@ jobs:
           test "$count" -gt 0 || { echo "::error::no Go examples found to check"; exit 1; }
           echo "checked $count Go files"
 
+  # GitHub has few macOS machines and drops a job that waits too long for one, so macOS
+  # gets a single job after the merge instead of a cell in every matrix above. It runs
+  # their steps one after another; keep both in step. release.yml publishes only once
+  # this run is green on the tagged commit.
+  macos:
+    if: github.event_name == 'push'
+    name: macOS (every test and binding)
+    runs-on: macos-latest
+    timeout-minutes: 120 # backstop against a wedged job, not a budget
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        continue-on-error: true # cache is an optimisation; never block on a stuck/slow restore
+        timeout-minutes: 6
+      # test
+      - uses: ./.github/actions/warm-cargo
+      - run: cargo build --workspace --all-features --exclude wickra-terminal-python --exclude wickra-terminal-c
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+      - run: cargo test --workspace --all-features --exclude wickra-terminal-python --exclude wickra-terminal-c
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+      # lint
+      - uses: ./.github/actions/warm-cargo
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      # python
+      - uses: ./.github/actions/setup-python
+        with:
+          python-version: "3.9"
+      - uses: ./.github/actions/warm-cargo
+      - name: Install the pinned build and test tooling (Python 3.9)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py39.txt
+          else
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py3.txt
+          fi
+        env:
+          PYTHON_VERSION: "3.9"
+      - run: maturin build --out dist
+        working-directory: bindings/python
+      - run: pip install --no-index --find-links bindings/python/dist --force-reinstall --no-deps wickra-terminal
+      - name: Test the binding (Python 3.9)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python bindings/python/tests/run_without_pytest.py
+          else
+            pytest bindings/python/tests -q
+          fi
+        env:
+          PYTHON_VERSION: "3.9"
+      - uses: ./.github/actions/setup-python
+        with:
+          python-version: "3.11"
+      - uses: ./.github/actions/warm-cargo
+      - name: Install the pinned build and test tooling (Python 3.11)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py39.txt
+          else
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py3.txt
+          fi
+        env:
+          PYTHON_VERSION: "3.11"
+      - run: maturin build --out dist
+        working-directory: bindings/python
+      - run: pip install --no-index --find-links bindings/python/dist --force-reinstall --no-deps wickra-terminal
+      - name: Test the binding (Python 3.11)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python bindings/python/tests/run_without_pytest.py
+          else
+            pytest bindings/python/tests -q
+          fi
+        env:
+          PYTHON_VERSION: "3.11"
+      - uses: ./.github/actions/setup-python
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/warm-cargo
+      - name: Install the pinned build and test tooling (Python 3.12)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py39.txt
+          else
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py3.txt
+          fi
+        env:
+          PYTHON_VERSION: "3.12"
+      - run: maturin build --out dist
+        working-directory: bindings/python
+      - run: pip install --no-index --find-links bindings/python/dist --force-reinstall --no-deps wickra-terminal
+      - name: Test the binding (Python 3.12)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python bindings/python/tests/run_without_pytest.py
+          else
+            pytest bindings/python/tests -q
+          fi
+        env:
+          PYTHON_VERSION: "3.12"
+      - uses: ./.github/actions/setup-python
+        with:
+          python-version: "3.13"
+      - uses: ./.github/actions/warm-cargo
+      - name: Install the pinned build and test tooling (Python 3.13)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py39.txt
+          else
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py3.txt
+          fi
+        env:
+          PYTHON_VERSION: "3.13"
+      - run: maturin build --out dist
+        working-directory: bindings/python
+      - run: pip install --no-index --find-links bindings/python/dist --force-reinstall --no-deps wickra-terminal
+      - name: Test the binding (Python 3.13)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python bindings/python/tests/run_without_pytest.py
+          else
+            pytest bindings/python/tests -q
+          fi
+        env:
+          PYTHON_VERSION: "3.13"
+      # node
+      - uses: ./.github/actions/warm-cargo
+      - uses: ./.github/actions/setup-node
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: bindings/node/package-lock.json
+      - name: Install Node dependencies (Node 22)
+        # npm's own fetch-retry rides out a single bad request; wrapping the whole
+        # install means a longer registry outage retries instead of failing the job.
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 20
+          command: cd bindings/node && npm ci --no-audit --no-fund
+          shell: bash
+      - name: Build native module (Node 22)
+        run: cd bindings/node && npx napi build --platform --release
+      - name: Run Node tests (Node 22)
+        run: cd bindings/node && node --test
+      - uses: ./.github/actions/warm-cargo
+      - uses: ./.github/actions/setup-node
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: bindings/node/package-lock.json
+      - name: Install Node dependencies (Node 24)
+        # npm's own fetch-retry rides out a single bad request; wrapping the whole
+        # install means a longer registry outage retries instead of failing the job.
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 20
+          command: cd bindings/node && npm ci --no-audit --no-fund
+          shell: bash
+      - name: Build native module (Node 24)
+        run: cd bindings/node && npx napi build --platform --release
+      - name: Run Node tests (Node 24)
+        run: cd bindings/node && node --test
+      # c-abi
+      - uses: ./.github/actions/warm-cargo
+      - name: Build the C ABI library (cdylib + staticlib)
+        run: cargo build -p wickra-terminal-c --release
+      - name: Rust unit tests
+        run: cargo test -p wickra-terminal-c
+      - name: Build and run the C example (CMake + ctest)
+        shell: bash
+        run: |
+          cmake -S examples/c -B examples/c/build
+          cmake --build examples/c/build --config Release
+          ctest --test-dir examples/c/build -C Release --output-on-failure
+      # go
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "stable"
+          cache: false
+      - uses: ./.github/actions/warm-cargo
+      - name: Build the C ABI library (Go stable)
+        run: cargo build -p wickra-terminal-c --release
+      - name: Vendored header in sync with the C ABI (Go stable)
+        shell: bash
+        run: |
+          if ! diff -u bindings/c/include/wickra_terminal.h bindings/go/include/wickra_terminal.h; then
+            echo "::error::bindings/go/include/wickra_terminal.h is stale — copy bindings/c/include/wickra_terminal.h over it"
+            exit 1
+          fi
+      - name: Stage the native library (Go stable)
+        shell: bash
+        run: |
+          case "$RUNNER_ARCH" in
+            X64) arch=amd64 ;;
+            ARM64) arch=arm64 ;;
+            *) echo "::error::unsupported RUNNER_ARCH '$RUNNER_ARCH'"; exit 1 ;;
+          esac
+          case "$RUNNER_OS" in
+            Linux)   dir="linux_$arch";   lib=target/release/libwickra_terminal.so ;;
+            macOS)   dir="darwin_$arch";  lib=target/release/libwickra_terminal.dylib ;;
+            Windows) dir="windows_$arch"; lib=target/release/wickra_terminal.dll ;;
+          esac
+          mkdir -p "bindings/go/lib/$dir"
+          cp "$lib" "bindings/go/lib/$dir/"
+          echo "WICKRA_GO_LIBDIR=$PWD/bindings/go/lib/$dir" >> "$GITHUB_ENV"
+      - name: Check gofmt (Go stable)
+        shell: bash
+        run: |
+          unformatted="$(gofmt -l bindings/go)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt needed on:"; echo "$unformatted"; exit 1
+          fi
+      - name: Vet and test the Go binding (Go stable)
+        shell: bash
+        run: |
+          export PATH="$WICKRA_GO_LIBDIR:$PATH"
+          cd bindings/go
+          go vet ./...
+          go test ./...
+      # csharp
+      - uses: ./.github/actions/warm-cargo
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build the C ABI library
+        run: cargo build -p wickra-terminal-c
+      - name: Test the C# binding
+        run: dotnet test bindings/csharp/WickraTerminal.Tests/WickraTerminal.Tests.csproj -c Release
+      - name: Build and run the C# example
+        run: dotnet run --project examples/csharp -c Release
+      - name: Run the C# time-machine scenario
+        run: dotnet run --project examples/csharp -c Release -- time-machine
+      # java
+      - uses: ./.github/actions/warm-cargo
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Cache the Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            setup-java-${{ runner.os }}-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}-maven-
+      - name: Java info
+        run: java -version
+      - name: Test the Java binding
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        with:
+          timeout_minutes: 30
+          max_attempts: 2
+          retry_wait_seconds: 30
+          shell: bash
+          command: mvn -B -f bindings/java test
+      # r
+      - uses: ./.github/actions/warm-cargo
+      - name: Build the C ABI library
+        run: cargo build -p wickra-terminal-c --release
+        env:
+          WKTERM_INC: "${{ github.workspace }}/bindings/c/include"
+          WKTERM_LIB: "${{ github.workspace }}/target/release"
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        with:
+          r-version: "release"
+          use-public-rspm: true
+      - name: Install and test the R binding
+        shell: bash
+        # github.workspace is a backslash path on Windows; Makevars(.win) (sh) and
+        # mingw need forward slashes. The Makevars do not bake an rpath, so the
+        # native library must be on the loader path at run time.
+        run: |
+          export WKTERM_INC="${WKTERM_INC//\\//}"
+          export WKTERM_LIB="${WKTERM_LIB//\\//}"
+          if command -v cygpath >/dev/null 2>&1; then
+            # Assigned first, then exported: `export x=$(...)` masks the
+            # command's exit status behind export's own, so a cygpath failure
+            # would go unnoticed and leave the loader path silently wrong.
+            wkterm_lib_unix=$(cygpath -u "$WKTERM_LIB")
+            export PATH="$wkterm_lib_unix:$PATH"
+          else
+            export LD_LIBRARY_PATH="$WKTERM_LIB:$LD_LIBRARY_PATH"
+            export DYLD_LIBRARY_PATH="$WKTERM_LIB:$DYLD_LIBRARY_PATH"
+          fi
+          R CMD INSTALL bindings/r
+          Rscript bindings/r/tests/run_tests.R
+          # golden.R is kept out of the built tarball (.Rbuildignore) because it
+          # reads the corpus at the repository root, which does not exist inside
+          # a tarball -- and that tarball is what r-universe runs R CMD check
+          # against on every platform. Here there *is* a repository root, so it
+          # runs, and this is the only place the golden parity is checked from R.
+          Rscript bindings/r/tests/golden.R
+
+          # Run them rather than parse them. `examples-smoke` calls parse(),
+          # which reads a file without evaluating a line of it; the package is
+          # installed here, so these actually execute.
+          #
+          # One row of the matrix, for the reason the other four jobs give: the
+          # examples exercise the binding's API, and loading the library is
+          # already proven on all three by the suite above. The guard is in the
+          # shell rather than an `if:` because the loader path this needs is set
+          # inside this step.
+          if [ "${RUNNER_OS:-Linux}" = "Linux" ]; then
+            for example in examples/r/*.R; do
+              echo "== $example"
+              Rscript "$example"
+            done
+          fi
+        env:
+          WKTERM_INC: "${{ github.workspace }}/bindings/c/include"
+          WKTERM_LIB: "${{ github.workspace }}/target/release"
+
   # One stable check name for branch protection: green only when every job
   # above succeeded or was skipped by its own condition. The advisory link
   # checks are left out on purpose -- an outside outage must not hold a merge.
@@ -1356,6 +1687,7 @@ jobs:
       - test
       - lint
       - msrv
+      - macos
       - msrv-1_88
       - binding-surface
       - supply-chain
