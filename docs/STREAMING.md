@@ -64,9 +64,10 @@ WICKRA_REGEN=1 cargo test -p wickra-terminal-core --test golden
 
 - `tests/proptest_invariants.rs` — arbitrary event streams keep the tape ring
   within its cap, track the last price and keep the book top-of-book ordered.
-- `fuzz/` — four cargo-fuzz targets (`feed_event`, `state_fold`, `view_model`,
-  `config_parse`) drive arbitrary bytes through the parsing and fold paths; none
-  may panic. The footprint accumulator saturates rather than overflowing on
+- `fuzz/` — four of the five cargo-fuzz targets (`feed_event`, `state_fold`,
+  `view_model`, `config_parse`) drive arbitrary bytes through the parsing and fold
+  paths, the fifth (`registry_drive`) arbitrary parameters through the indicator
+  registry; none may panic. The footprint accumulator saturates rather than overflowing on
   adversarial volumes.
 
 ## Performance

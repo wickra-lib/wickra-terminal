@@ -67,8 +67,21 @@ intended form but a dropped handle is still reclaimed.
 
 ### The command protocol
 
-For a WPF or Avalonia front end, call `Tick` from a timer and draw what is in
-`panels`. How to change market, timeframe or layout while it runs is in
+A WPF or Avalonia window sends the same nineteen commands as the TUI. Which control
+would send which:
+
+| Command | Effect |
+|---------|--------|
+| `Tick` | a `DispatcherTimer`: every elapse gives the frame to redraw from |
+| `Subscribe`, `Unsubscribe`, `SetFocus`, `SetTimeframe` | the symbol list and the box beside it that picks `1m` or `4h` |
+| `AddPanel`, `MovePanel`, `RemovePanel` | dragging, resizing and closing a tile of the window |
+| `ListIndicators`, `AddIndicator`, `RemoveIndicator` | an "add indicator" dialog: the first fills its list, the others act on the choice |
+| `SetRecording`, `ExportRecording` | a record button, and *Save as*: the export is the text of the file |
+| `ReplayPosition`, `Seek` | a slider under the chart, its value and its movement |
+| `AddSource`, `RemoveSource` | opening and closing a feed from a menu |
+| `Feed`, `FeedDerivatives` | no control at all: prices your own .NET client received |
+
+The JSON of each is in
 [RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary).
 
 ### Cross-language equality

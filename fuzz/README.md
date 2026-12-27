@@ -8,12 +8,8 @@ drive.
 
 ```bash
 cargo install cargo-fuzz
-rustup toolchain install nightly-2026-07-01
+rustup toolchain install nightly-2026-07-01     # the one the fuzz job of ci.yml uses
 ```
-
-The date is the family's fuzz nightly, pinned in `ci.yml`: a rolling `nightly`
-regressed with a codegen ICE unrelated to this code, so every repository moves
-the date together, on purpose.
 
 ## Targets
 
@@ -24,6 +20,10 @@ the date together, on purpose.
 | `view_model` | The data-driven command boundary: a synth terminal is driven with arbitrary command JSON. |
 | `config_parse` | The config-parsing path: arbitrary bytes are parsed as a TOML config, a JSON config, and used to construct a terminal. |
 | `registry_drive` | The generated registry: construct a registered kind with arbitrary parameters and drive it across all nine input families. |
+
+The last one has already paid for itself. It found that an indicator period of 10^20
+aborted the process, because the indicator asked for a buffer of that size; such a
+period is now an error of the config.
 
 ## Run
 
@@ -36,12 +36,12 @@ cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu config_pars
 cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu registry_drive
 ```
 
-Each run continues until a crash is found or it is interrupted. A short
-time-boxed smoke run is what CI does:
+They stop at a crash or at Ctrl+C. CI gives the four parsers 30 seconds each and the
+registry, with its five hundred kinds, 60:
 
 ```bash
-cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu feed_event -- -max_total_time=30
+cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu registry_drive -- -max_total_time=60
 ```
 
-The expectation for every target is that it never panics: malformed or
-adversarial input must surface as an `Err` or an in-band error, never a crash.
+A config, a command or an event that makes no sense has to come back as an `Err`. A
+terminal is left running for days, so no input may end it.

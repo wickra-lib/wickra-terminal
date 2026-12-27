@@ -1,9 +1,10 @@
 # Wickra Terminal — C / C++ examples
 
-The Wickra Terminal C ABI is a single shared/static library plus a generated header
-([`bindings/c/include/wickra_terminal.h`](../../bindings/c/include/wickra_terminal.h)). Any C-capable
-language links against the same artifact; these examples show the plain-C path
-and, through [`wickra_terminal.hpp`](../../bindings/c/include/wickra_terminal.hpp), the C++ one.
+Two examples in C, one in C++, and beside them the tests that hold the C ABI to its
+word. They need the generated
+[`wickra_terminal.h`](../../bindings/c/include/wickra_terminal.h), the C++ ones also
+[`wickra_terminal.hpp`](../../bindings/c/include/wickra_terminal.hpp), and no JSON
+library.
 
 ## Build the library
 
@@ -12,16 +13,6 @@ From the workspace root:
 ```sh
 cargo build -p wickra-terminal-c --release
 ```
-
-This produces, in `target/release/`:
-
-| Platform | Shared library | Link target |
-|----------|----------------|-------------|
-| Linux    | `libwickra_terminal.so`     | `-lwickra_terminal` |
-| macOS    | `libwickra_terminal.dylib`  | `-lwickra_terminal` |
-| Windows (MSVC) | `wickra_terminal.dll` | `wickra_terminal.dll.lib` (import lib) |
-
-A static library (`libwickra_terminal.a` / `wickra_terminal.lib`) is emitted alongside.
 
 ## Build and run the examples
 
@@ -48,14 +39,21 @@ gcc examples/c/synth.c -I bindings/c/include target/release/wickra_terminal.dll 
 
 | Example | What it does |
 |---------|--------------|
-| `lifetime.cpp` | Lifetime tests for the C++ RAII header. |
-| `synth.c` | A minimal C example: drive a synthetic feed and print a frame. |
-| `terminal.cpp` | A C++ example, over the shipped RAII header. |
-| `time_machine.c` | A runnable C example: rewind a recorded feed and watch state re-fold. |
+| `synth.c` | Ticks a synthetic feed twenty times, checks each return code and prints the last frame. |
+| `time_machine.c` | Plays a recording to its end, seeks back and ticks on. |
+| `terminal.cpp` | The program of `synth.c` with the `Terminal` class: exceptions instead of codes, nothing to free. |
+
+## The tests beside them
+
+| File | What it holds |
+|------|---------------|
+| `golden.c`, `golden.cpp` | The frames of [`golden/`](../../golden), compared byte for byte. |
+| `streaming_test.c`, `streaming_test.cpp` | Folding event by event and re-folding with `Seek` end in the same bytes. |
+| `recorder_test.c` | What `ExportRecording` returns is what a `Replay` source accepts. |
+| `lifetime.cpp` | A C++ handle has one owner, and a returned string is freed on the throwing path too. |
 
 ## Usage shape
 
-Every call follows the same handle discipline: construct from a spec JSON, drive
-with command JSON, read the response, free the handle exactly once. `wickra_terminal.h` is
-the whole contract; the C++ header, where one ships, wraps the handle in a
-move-only RAII type. See [`bindings/c/README.md`](../../bindings/c/README.md).
+A string that `wickra_terminal_command` hands out belongs to the caller, also when the
+call failed: `synth.c` frees it with `wickra_terminal_free_string` on both paths. The
+return codes are listed in [`bindings/c/README.md`](../../bindings/c/README.md).

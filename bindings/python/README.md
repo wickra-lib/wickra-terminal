@@ -65,10 +65,22 @@ sources, so the pyclass is `unsendable`.
 
 ### The command protocol
 
-In a notebook `Tick` and `Seek` go a long way: step a recording to the minute you care
-about and look at `json.loads(frame)["panels"]`.
+A notebook drives the terminal with the same nineteen commands as the TUI does. In the
+order a session tends to need them:
+
+| Command | Effect |
+|---------|--------|
+| `ListIndicators` | first look: every name with its default parameters, ready for a `DataFrame` |
+| `AddSource`, `Subscribe`, `SetFocus` | bring in a recording or a live feed and choose the market |
+| `AddIndicator`, `SetTimeframe`, `AddPanel` | say what to compute, on which bars, and which panels to answer with |
+| `Tick` | one step; `json.loads(frame)["panels"]` is the state after it |
+| `ReplayPosition`, `Seek` | jump to the minute you care about and look again |
+| `Feed`, `FeedDerivatives` | rows of your own data, one event a call, instead of a recording |
+| `SetRecording`, `ExportRecording` | keep a live session and put it into a file for the next notebook |
+| `RemoveIndicator`, `RemovePanel`, `MovePanel`, `Unsubscribe`, `RemoveSource` | tidy up without building a new `Terminal` |
+
 [RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary)
-has all nineteen; `ListIndicators` returns the catalogue with default parameters.
+shows the JSON.
 
 ### Cross-language equality
 

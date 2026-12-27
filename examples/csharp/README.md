@@ -1,7 +1,9 @@
 # Wickra Terminal examples — C#
 
-Runnable C# examples for the [Wickra Terminal C# binding](../../bindings/csharp). The binding consumes the C ABI
-library through P/Invoke, so build it once before running anything:
+One console project, `SynthTerminal.csproj`, with two scenarios behind it: a synthetic
+BTC/USDT walk, and a six-trade recording that is rewound. It references the
+[C# binding](../../bindings/csharp) of this checkout, which loads the library you
+build first:
 
 ```bash
 cargo build -p wickra-terminal-c --release
@@ -9,15 +11,16 @@ cargo build -p wickra-terminal-c --release
 
 ## Run
 
-As the CI examples job runs it, from the repository root:
-
 ```bash
-dotnet run --project examples/csharp/<Example>
+dotnet run --project examples/csharp -c Release
+dotnet run --project examples/csharp -c Release -- time-machine
 ```
+
+CI runs both on Linux, macOS and Windows.
 
 ## The examples
 
 | Example | What it does |
 |---------|--------------|
-| `Program.cs` | A runnable C# example: drive a synthetic feed and print a frame. |
-| `TimeMachine.cs` | A runnable example against this binding. |
+| `Program.cs` | Ticks a `Synth` source twenty times and prints the version and the last chart frame as JSON. |
+| `TimeMachine.cs` | Plays prices 100 to 105, sends `Seek` to index 2 and ticks on from there, reading `last` with `System.Text.Json` after each step. |

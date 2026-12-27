@@ -65,8 +65,20 @@ a method and as an export of the module.
 
 ### The command protocol
 
-There are nineteen commands. `Subscribe` and `Tick` give you a moving market, `Seek` a
-recording to step through; all of them, with their JSON, are in
+A Node process often sits between a feed and several screens. It sends
+the same nineteen commands as any other host, and seen from there they group like this:
+
+| Command | Effect |
+|---------|--------|
+| `Subscribe`, `Tick` | enough for a moving market: `setInterval`, then `ws.send(frame)` |
+| `AddSource`, `RemoveSource`, `Unsubscribe` | follow another venue or market without restarting the process |
+| `Feed`, `FeedDerivatives` | for a `Manual` source: events and funding from the socket library you already use |
+| `SetFocus`, `SetTimeframe`, `AddPanel`, `RemovePanel`, `MovePanel` | what a client may ask for; every client of one `Terminal` then sees it |
+| `ListIndicators`, `AddIndicator`, `RemoveIndicator` | the catalogue for a menu, and the overlays chosen in it |
+| `SetRecording`, `ExportRecording` | keep the last n events in memory and write them with `fs.writeFile` |
+| `Seek`, `ReplayPosition` | serve that recording again and let the client scrub in it |
+
+Their fields are in
 [RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary).
 
 ### What `npm install` pulls down

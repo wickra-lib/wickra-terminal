@@ -15,17 +15,44 @@ Terminal::command_json(cmd_json)    apply a command, return the next frame as JS
 Terminal::version()                 the crate version
 ```
 
-Commands (`Tick`, `Subscribe`, `Unsubscribe`, `SetFocus`, `AddSource`,
-`RemoveSource`, `Seek`, `Feed`, `FeedDerivatives`, `AddIndicator`,
-`RemoveIndicator`, `SetTimeframe`, `ListIndicators`, `ReplayPosition`) and the
-returned frame (the active panels' view-models) are JSON. No callbacks cross the
+There are nineteen commands. This is each of them once, for a terminal whose config
+opened one source (id 0) and the default five panels:
+
+```json
+{"type":"Subscribe","source":0,"symbol":"BTC/USDT"}
+{"type":"SetFocus","source":0,"symbol":"BTC/USDT"}
+{"type":"Tick"}
+{"type":"SetTimeframe","timeframe":"5m"}
+{"type":"ListIndicators"}
+{"type":"AddIndicator","spec":{"kind":"Atr","params":[14]}}
+{"type":"RemoveIndicator","label":"Atr(14)"}
+{"type":"AddPanel","spec":{"kind":"Book","rect":{"x":50,"y":0,"w":50,"h":100},"depth":24}}
+{"type":"MovePanel","index":5,"rect":{"x":0,"y":50,"w":100,"h":50}}
+{"type":"RemovePanel","index":5}
+{"type":"SetRecording","capacity":50000}
+{"type":"ExportRecording"}
+{"type":"ReplayPosition","source":0}
+{"type":"Seek","source":0,"index":2}
+{"type":"AddSource","spec":"Manual"}
+{"type":"Subscribe","source":1,"symbol":"BTC/USDT"}
+{"type":"Feed","source":1,"event":{"type":"trade","symbol":{"base":"BTC","quote":"USDT"},"price":"64000","quantity":"0.1","aggressor":"Buy","timestamp":1}}
+{"type":"FeedDerivatives","source":1,"symbol":"BTC/USDT","update":{"funding_rate":0.0001,"mark_price":64010.0,"timestamp":1}}
+{"type":"Unsubscribe","source":1,"symbol":"BTC/USDT"}
+{"type":"RemoveSource","id":1}
+```
+
+What indicators, panels and sources take in detail is in
+[INDICATORS.md](INDICATORS.md), [PANELS.md](PANELS.md) and [SOURCES.md](SOURCES.md).
+
+The returned frame (the active panels' view-models) is JSON too. No callbacks cross the
 boundary, so streaming is as trivial to carry as a synchronous call — across all
 ten languages. `Seek` is the time-machine (rewind a replay source and re-fold),
 and `Feed` pushes an external event into a host-fed `Manual` source — both are
-just data (see [SOURCES.md](SOURCES.md)).
+just data.
 
-Two commands answer rather than render. `ListIndicators` returns the catalogue,
-and `ReplayPosition` returns where a replayable source stands:
+Three commands answer rather than render. `ListIndicators` returns the catalogue,
+`ExportRecording` the recorded events, and `ReplayPosition` where a replayable source
+stands:
 
 ```json
 {"type":"ReplayPosition","source":0}

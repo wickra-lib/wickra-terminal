@@ -82,9 +82,22 @@ change, a source swap — must release the old one.
 
 ### The command protocol
 
-Two commands carry a page: hand each message of your WebSocket in with `Feed`, then
-`Tick` once per animation frame. The other seventeen are in
-[RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary).
+The page sends the same nineteen commands as the native TUI, and two of them carry it:
+hand each message of your WebSocket in with `Feed`, then `Tick` once per animation frame.
+
+| Command | Effect |
+|---------|--------|
+| `Feed`, `FeedDerivatives` | in `onmessage`: a trade, a book update, a funding rate becomes state |
+| `Tick` | in `requestAnimationFrame`: the view-models to put on the canvas |
+| `AddSource`, `RemoveSource`, `Subscribe`, `Unsubscribe` | `Manual`, `Replay` and `Synth` work here; `Live` is native only |
+| `SetFocus`, `SetTimeframe`, `AddPanel`, `MovePanel`, `RemovePanel` | clicks and drags on the page |
+| `ListIndicators`, `AddIndicator`, `RemoveIndicator` | a search box over the catalogue; its answer is about 30 kB, so fetch it once |
+| `SetRecording`, `ExportRecording` | the visitor's session as a string for a `Blob` download |
+| `Seek`, `ReplayPosition` | an `<input type="range">` over that recording |
+
+[`examples/wasm/index.html`](https://github.com/wickra-lib/wickra-terminal/blob/main/examples/wasm/index.html)
+uses four of them, [RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary)
+describes all.
 
 ### Cross-language equality
 

@@ -76,7 +76,19 @@ collector releases the native terminal — there is no explicit close.
 ### The command protocol
 
 From R the terminal is mostly a way to look into a recording: `Seek` to a point, `Tick`,
-read the panels, plot them yourself. The commands and what they need are listed in
+read the panels, plot them yourself. `wkterm_command` knows the same nineteen commands
+as every other binding. How often a script needs them:
+
+| Command | Effect |
+|---------|--------|
+| `Seek`, `Tick`, `ReplayPosition` | in the loop: go to an event, take a step, see how many are left |
+| `Subscribe`, `SetFocus`, `SetTimeframe`, `AddIndicator`, `AddPanel` | once at the top, unless the config string says it already |
+| `Feed`, `FeedDerivatives` | once per row, when the data comes out of a data frame of yours |
+| `ListIndicators` | in the console, to find the name and the parameters of an indicator |
+| `AddSource`, `RemoveSource`, `Unsubscribe`, `RemoveIndicator`, `RemovePanel`, `MovePanel` | seldom: a new `wkterm_new` with another config is as short |
+| `SetRecording`, `ExportRecording` | for a live feed you want to analyse later; `writeLines` saves the answer |
+
+What each one carries is in
 [RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary).
 
 ### Cross-language equality

@@ -100,10 +100,20 @@ Then, with the library on the loader path, run `go test ./...` from
 
 ### The command protocol
 
-A program that draws its own screen needs two of the nineteen: `Subscribe` once, then
-`Tick` in a loop. The rest, from `Seek` to `AddPanel`, is in
-[RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary).
-Unmarshal the answer into a struct with a `Panels` slice and switch on each `panel`.
+`Command` takes the same nineteen commands every binding takes, and what comes back
+decides how you unmarshal it:
+
+| Command | Effect |
+|---------|--------|
+| `Tick`, `Seek` | a frame that moved: into a struct with a `Panels` slice, then switch on each `panel` |
+| `Subscribe`, `Unsubscribe`, `SetFocus`, `SetTimeframe`, `AddSource`, `RemoveSource`, `AddIndicator`, `RemoveIndicator`, `AddPanel`, `RemovePanel`, `MovePanel` | a frame as well, already with the change; ignore it if the next `Tick` comes anyway |
+| `Feed`, `FeedDerivatives` | takes in what another goroutine sent you over a channel; the event shows with the next `Tick` |
+| `ReplayPosition` | no frame but `cursor` and `length`, two integers |
+| `ListIndicators` | no frame but the catalogue, about 30 kB: ask once and keep it |
+| `ExportRecording`, `SetRecording` | the first answers with the events as a JSON array, ready for `os.WriteFile` |
+
+[RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary)
+has their JSON.
 
 ### Cross-language equality
 

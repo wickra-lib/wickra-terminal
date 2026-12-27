@@ -1,24 +1,27 @@
 # Wickra Terminal examples — Go
 
-Runnable Go examples for the [Wickra Terminal Go binding](../../bindings/go). The binding links against the
-prebuilt C ABI library, so build and stage it once before running anything:
+A single `main` package: without an argument it prints a frame of the synthetic feed,
+with `time-machine` it rewinds a recording. `go.mod` replaces the published module with
+the [Go binding](../../bindings/go) of this checkout, and that one looks for its library
+in a folder of its own:
 
 ```bash
 cargo build -p wickra-terminal-c --release
-cp target/release/libwickra_terminal.so bindings/go/lib/linux_amd64/   # match your GOOS_GOARCH
+mkdir -p bindings/go/lib/linux_amd64      # the directory of your GOOS_GOARCH
+cp target/release/libwickra_terminal.so bindings/go/lib/linux_amd64/
 ```
 
 ## Run
 
-As the CI examples job runs it, from the repository root:
-
 ```bash
-cd examples/go && go run .
+cd examples/go
+go run .
+go run . time-machine
 ```
 
 ## The examples
 
 | Example | What it does |
 |---------|--------------|
-| `synth_terminal.go` | A runnable Go example: drive a synthetic feed and print a frame. |
-| `time_machine.go` | The time-machine scenario: rewind a recorded feed and watch state re-fold. |
+| `synth_terminal.go` | `main`: picks the scenario, or ticks seed 1 twenty times and prints the last frame. |
+| `time_machine.go` | Plays six trades, asks for `ReplayPosition`, seeks back to index 2 and goes on from there. |

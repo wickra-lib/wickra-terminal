@@ -83,8 +83,20 @@ frame; `close()`, best left to try-with-resources, ends the feeds it opened.
 All state lives in the `Terminal`; what you send are small JSON strings such as
 `{"type":"Tick"}`.
 [RENDERERS.md](https://github.com/wickra-lib/wickra-terminal/blob/main/docs/RENDERERS.md#the-data-driven-boundary)
-lists the nineteen commands and their JSON. A command the core does not
-know throws.
+has the JSON for the same nineteen commands the other languages send. A command the
+core does not know throws. By the fields they carry beside `type`, which is what a
+string builder in Java has to get right:
+
+| Command | Effect |
+|---------|--------|
+| `Tick`, `ListIndicators`, `ExportRecording` | nothing else: these three can be `static final` strings |
+| `Subscribe`, `Unsubscribe`, `SetFocus` | `source`, a number from 0, and `symbol` as `BTC/USDT` |
+| `Seek`, `ReplayPosition` | `source`; the first also wants the `index` to go to |
+| `AddSource`, `RemoveSource` | `spec` for a new feed, `id` for the one to close |
+| `Feed`, `FeedDerivatives` | `source` with an `event`, or with `symbol` and `update` |
+| `AddIndicator`, `RemoveIndicator` | `spec` to add, `label` such as `Sma(20)` to drop |
+| `AddPanel`, `MovePanel`, `RemovePanel` | `spec`; `index` and `rect`; `index`, counted from zero |
+| `SetTimeframe`, `SetRecording` | `timeframe` such as `4h`; `capacity`, or `null` to stop |
 
 ### Cross-language equality
 

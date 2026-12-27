@@ -42,8 +42,11 @@ the site. Do not start a second documentation tree here.
 
 ## Editing the docs
 
-The documentation site is a separate git repository at
-`https://github.com/wickra-lib/wickra-terminal-site`. Open a pull request there to
-propose changes; the site is built with VitePress and deploys to
-`terminal.wickra.org`. The files in this directory change in the same commit as
-the code they describe.
+`crates/wickra-terminal-core/tests/docs_examples.rs` reads these guides: every JSON
+command and config and every TOML config in them is run against the core, and the
+panel ceilings, the indicator count and the table of reachable kinds are compared with
+the source. Run it after an edit:
+
+```bash
+cargo test -p wickra-terminal-core --test docs_examples
+```
