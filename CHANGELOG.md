@@ -13,6 +13,14 @@ Corrected documentation and refreshed dependencies; the library code is unchange
 
 ### Changed
 
+- **Built on wickra-core 2.2.2.** Fifteen bounded oscillators, among them
+  `Stochastic`, `WilliamsR`, `Cmo` and `Tsi`, stay inside their documented range at
+  saturation; other values of these indicators move by at most a few units in the last
+  place.
+- **The family pins follow the owners' releases.** `wickra-exchange` =0.2.3 ->
+  =0.2.4, `wickra-exchange-core` =0.2.3 -> =0.2.4 -- the exact pins this
+  repository keeps on its siblings move to the versions those repositories
+  release in the same train, and every tracked lockfile follows.
 - **A release is not measured by Codecov.** A version bump changes generated
   version strings, which counted as untested lines; the tests run as before.
 - **macOS is tested once, after the merge.** `ci.yml` runs a pull request on
